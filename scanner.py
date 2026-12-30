@@ -61,7 +61,7 @@ def write_catalog(path,exchange,markets,now):
 class FuturesScanner:
  def __init__(self, factory=None):
   self.factory=factory; self.lock=threading.RLock(); self.stop_event=threading.Event(); self.wake_event=threading.Event(); self.thread=None
-  self.exchange_id=os.getenv('EXCHANGE_ID','bybit'); self.symbols=[s.strip() for s in os.getenv('FUTURES_SYMBOLS','BTC/USDT:USDT,ETH/USDT:USDT,SOL/USDT:USDT').split(',') if s.strip()][:20]
+  self.exchange_id=os.getenv('EXCHANGE_ID','bitget'); self.symbols=[s.strip() for s in os.getenv('FUTURES_SYMBOLS','BTC/USDT:USDT,ETH/USDT:USDT,SOL/USDT:USDT').split(',') if s.strip()][:20]
   self.catalog=[]; self.rotation=0; self.generation=0; self.market_cache=None; self.market_cache_time=0
   self.market_caps={}; self.market_caps_checked_at=0; self.market_caps_attempted_at=0
   self.market_cache_checked_at=0
@@ -79,6 +79,9 @@ class FuturesScanner:
    self.data['activity']=self.data['activity'][:100]
  def client(self):
   if self.factory: return self.factory()
+  if self.exchange_id=='bitget':
+   from bitget_public import BitgetPublic
+   return BitgetPublic()
   if self.exchange_id=='bybit':
    from bybit_public import BybitPublic
    return BybitPublic(self.symbols)
