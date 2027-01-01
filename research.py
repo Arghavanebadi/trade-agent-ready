@@ -66,17 +66,19 @@ def evaluate(rows, now=None):
       agent('Mean reversion','بازگشت به میانگین','انحراف بالا' if meanvote else 'عادی',f"SMA20 {x['mean20']:.8g} / σ {x['sd20']:.8g}",meanvote),
       agent('Volume analyst','حجم نسبی','بالا' if x['volume_ratio']>1.2 else 'عادی',f"Volume ratio {x['volume_ratio']:.2f}x",volumevote),
       agent('Price action','بازده کوتاه‌مدت','مثبت' if pricevote==1 else 'منفی' if pricevote==-1 else 'خنثی',f"Return 5H {x['return5']:+.2f}%",pricevote),
-      agent('Market regime','وضعیت بازار','رونددار' if abs(x['ema12']-x['ema26'])/p>.005 else 'خنثی','فاصله نسبی EMAها'),
+      agent('Market regime','وضعیت بازار','رونددار' if abs(x['ema12']-x['ema26'])/p>.005 else 'خنثی',f"EMA gap {(x['ema12']-x['ema26'])/p*100:+.2f}% · 24H {x['change']:+.2f}%"),
       agent('Risk manager','کنترل ریسک','رد' if atrpct>3 else 'پذیرش مشروط','فیلتر نوسان؛ اندازه موقعیت محاسبه نمی‌شود'),
       agent('Data quality','کیفیت داده','تأیید','ترتیب، پیوستگی، قیمت، حجم و تازگی در صورت دسترسی'),
       agent('Stochastic analyst','استوکاستیک','بالا' if stochastic>80 else 'پایین' if stochastic<20 else 'متعادل',f'Stochastic 14 · {stochastic:.1f}'),
-      agent('VWAP analyst','میانگین وزنی حجم','بالای میانگین' if vwap and p>vwap else 'زیر میانگین' if vwap else 'حجم ناموجود',f'Rolling 20H VWAP · {vwap:.8g}' if vwap else 'حجم کافی نیست'),
+      agent('VWAP analyst','میانگین وزنی حجم','بالای میانگین' if vwap and p>vwap else 'زیر میانگین' if vwap and p<vwap else 'روی میانگین' if vwap else 'حجم ناموجود',f'Rolling 20H VWAP · {vwap:.8g}' if vwap else 'حجم کافی نیست'),
       agent('Range analyst','دامنه معاملاتی','محاسبه شد',f"20H range · {(x['high20']-x['low20'])/p*100:.2f}%"),
       agent('Candle analyst','ساختار کندل','صعودی' if candle['close']>candle['open'] else 'نزولی' if candle['close']<candle['open'] else 'خنثی',f'Body / range · {body:.1f}%'),
       agent('Acceleration analyst','شتاب بازده','محاسبه شد',f"5H return change · {x['return5']-previous5:+.2f} pp")]
     votes=sum(a['vote'] for a in agents); positives=sum(a['vote']>0 for a in agents); negatives=sum(a['vote']<0 for a in agents)
     action='WATCH_LONG' if positives>=3 and votes>=3 and atrpct<=3 else 'AVOID' if negatives>=3 and votes<=-3 and atrpct<=3 else 'NO_SIGNAL'
-    stop=max(0,p-2*x['atr']); target=p+3*x['atr']
+    side = {'WATCH_LONG': 1, 'AVOID': -1}.get(action, 0)
+    stop = p - side * 2 * x['atr'] if side else None
+    target = p + side * 3 * x['atr'] if side else None
     return {'valid':True,'errors':[],'action':action,'votes':votes,'positive':positives,'negative':negatives,'agents':agents,'indicators':x,'stop_reference':stop,'target_reference':target,'limitations':['صرفاً پژوهشی؛ هیچ تضمین یا احتمال موفقیتی وجود ندارد','داده‌های دفتر سفارش، اخبار و مشتقات در دسترس نیستند','حد ضرر و هدف فقط سطح محاسباتی‌اند و سفارش محافظ ثبت نمی‌شود']}
 
 def backtest(rows, fee=.001, slip=.0005):

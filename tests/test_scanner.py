@@ -64,6 +64,10 @@ class Tests(unittest.TestCase):
   agent=next(agent for agent in result['agents'] if agent['name']=='Volume analyst')
   self.assertEqual(agent['status'],'بالا'); self.assertEqual(agent['vote'],0)
  def test_optional_analysis_failures_preserve_valid_market_report(self):
+  for target in ('scanner.write_catalog','scanner.read_catalog','scanner.fetch_market_caps'):
+   mocker=patch(target,return_value=None)
+   mocker.start()
+   self.addCleanup(mocker.stop)
   scan=FuturesScanner(); scan.symbols=['BTC/USDT:USDT']
   with patch.object(scan,'client',return_value=FakeExchange()), patch('scanner.diagnostics.evaluate_votes',side_effect=RuntimeError('diagnostics failed')), patch('scanner.headlines.fetch',return_value=[]), patch('scanner.headlines.feature',side_effect=RuntimeError('news failed')), patch('scanner.learner.observe',side_effect=RuntimeError('database failed')):
    result=scan.run_once()

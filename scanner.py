@@ -127,7 +127,7 @@ class FuturesScanner:
   self.event('شروع دریافت داده بازار از منبع عمومی')
   try:
    ex=self.client()
-   if self.market_cache is not None and time.monotonic()-self.market_cache_time<300:
+   if self.market_cache is not None and self.market_cache_time and time.monotonic()-self.market_cache_time<300:
     markets=self.market_cache
    else:
     try:
@@ -186,7 +186,7 @@ class FuturesScanner:
       self.data['progress'].update(stage='enriching',agents=copy.deepcopy(analysis['agents']),agents_at=time.time(),last_candle=rows[-1]['time'])
      indicators=analysis['indicators']; p=indicators['price']; atr=indicators['atr']; direction='LONG' if analysis['action']=='WATCH_LONG' else 'SHORT' if analysis['action']=='AVOID' else 'WAIT'
      # Direction is a research label, not an order or a performance guarantee.
-     data={'symbol':symbol,'direction':direction,'votes':analysis['votes'],'positive':analysis['positive'],'negative':analysis['negative'],'price':p,'stop':p-2*atr if direction=='LONG' else p+2*atr if direction=='SHORT' else None,'target':p+3*atr if direction=='LONG' else max(0,p-3*atr) if direction=='SHORT' else None,'atr':atr,'rsi':indicators['rsi'],'last_candle':rows[-1]['time'],'candles':rows[-60:],'agents':analysis['agents'],'funding_rate':None,'open_interest':None,'missing':[]}
+     data={'symbol':symbol,'direction':direction,'votes':analysis['votes'],'positive':analysis['positive'],'negative':analysis['negative'],'price':p,'stop':analysis['stop_reference'],'target':analysis['target_reference'],'atr':atr,'rsi':indicators['rsi'],'last_candle':rows[-1]['time'],'candles':rows[-60:],'agents':analysis['agents'],'funding_rate':None,'open_interest':None,'missing':[]}
      for capability,method,field,key in [('fetchFundingRate','fetch_funding_rate','fundingRate','funding_rate'),('fetchOpenInterest','fetch_open_interest','openInterestAmount','open_interest')]:
       if ex.has.get(capability):
        try:

@@ -1,11 +1,41 @@
 """Read-only public linear perpetual market data."""
 import json
+import math
+import time
 import re
 import urllib.parse
 import urllib.request
 
 class BitgetPublic:
- has={'fetchFundingRate':False,'fetchOpenInterest':False}
+ has={'fetchFundingRate':True,'fetchOpenInterest':True}
+
+ def __init__(self):
+  self.tickers={}
+
+ def popularity(self):
+  ranking={}
+  for row in self.api('tickers',{}):
+   try:
+    native=row['symbol']
+    if not native.endswith('USDT') or not -5<=time.time()-int(row['ts'])/1000<=300: continue
+    self.tickers[native]=row
+    amount=float(row['usdtVolume'])
+    if math.isfinite(amount) and amount>=0: ranking[native[:-4]+'/USDT:USDT']=amount
+   except (KeyError,TypeError,ValueError): continue
+  return ranking
+
+ def metric(self,symbol,field):
+  row=self.tickers.get(self.native(symbol))
+  if not row or not -5<=time.time()-int(row['ts'])/1000<=300: return None
+  value=float(row[field])
+  return value if math.isfinite(value) else None
+
+ def fetch_funding_rate(self,symbol):
+  return {'fundingRate':self.metric(symbol,'fundingRate')}
+
+ def fetch_open_interest(self,symbol):
+  value=self.metric(symbol,'holdingAmount')
+  return {'openInterestAmount':value if value is not None and value>=0 else None}
 
  def api(self,path,params):
   url='https://api.bitget.com/api/v2/mix/market/'+path+'?'+urllib.parse.urlencode({'productType':'USDT-FUTURES',**params})
@@ -24,7 +54,7 @@ class BitgetPublic:
   markets={}
   for row in self.api('contracts',{}):
    base=row.get('baseCoin',''); native=row.get('symbol','')
-   if re.fullmatch(r'[A-Za-z0-9]{1,64}',base) and native==base+'USDT' and row.get('quoteCoin')=='USDT' and row.get('symbolStatus')=='normal':
+   if isinstance(base,str) and re.fullmatch(r'[A-Za-z0-9]{1,64}',base) and native==base+'USDT' and row.get('quoteCoin')=='USDT' and row.get('symbolStatus')=='normal' and row.get('symbolType')=='perpetual' and row.get('isRwa')!='YES':
     markets[base+'/USDT:USDT']={'swap':True,'linear':True,'settle':'USDT','active':True}
   return markets
 

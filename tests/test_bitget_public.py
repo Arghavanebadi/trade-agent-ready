@@ -4,7 +4,7 @@ from bitget_public import BitgetPublic
 
 class PublicDataTests(unittest.TestCase):
  def test_catalog_filters_inactive_and_invalid(self):
-  rows=[{'baseCoin':'BTC','symbol':'BTCUSDT','quoteCoin':'USDT','symbolStatus':'normal'}, {'baseCoin':'ETH','symbol':'ETHUSDT','quoteCoin':'USDT','symbolStatus':'off'}]
+  rows=[{'baseCoin':'BTC','symbol':'BTCUSDT','quoteCoin':'USDT','symbolStatus':'normal','symbolType':'perpetual'}, {'baseCoin':'ETH','symbol':'ETHUSDT','quoteCoin':'USDT','symbolStatus':'off'}]
   with patch.object(BitgetPublic,'api',return_value=rows):
    self.assertEqual(list(BitgetPublic().catalog()),['BTC/USDT:USDT'])
 
